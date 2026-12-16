@@ -632,7 +632,11 @@ elements.themeButton.addEventListener("click", () => {
     : document.body.classList.contains("theme-dark") ? 2 : 0;
   const next = themes[(current + 1) % themes.length];
   document.body.classList.remove("theme-sepia", "theme-dark");
-  if (next) document.body.classList.add(next);
+  document.documentElement.classList.remove("theme-sepia", "theme-dark");
+  if (next) {
+    document.body.classList.add(next);
+    document.documentElement.classList.add(next);
+  }
   localStorage.setItem(THEME_KEY, next || "light");
   showToast(`${next === "theme-sepia" ? "Sepia" : next === "theme-dark" ? "Night" : "Light"} reading theme`);
 });
@@ -668,7 +672,10 @@ window.addEventListener("drop", event => {
 });
 
 const savedTheme = localStorage.getItem(THEME_KEY);
-if (savedTheme === "theme-sepia" || savedTheme === "theme-dark") document.body.classList.add(savedTheme);
+if (savedTheme === "theme-sepia" || savedTheme === "theme-dark") {
+  document.body.classList.add(savedTheme);
+  document.documentElement.classList.add(savedTheme);
+}
 setSidebarCollapsed(loadSidebarCollapsed());
 window.addEventListener("beforeunload", saveBooks);
 render();
