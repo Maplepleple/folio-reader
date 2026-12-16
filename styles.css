@@ -101,6 +101,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #6e9a86; outline-offs
 .mobile-library-header h2 { margin: 7px 0 0; color: #344039; font-family: var(--serif); font-size: 23px; font-weight: 500; }
 .mobile-library-close { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--line); border-radius: 9px; color: #758076; background: transparent; cursor: pointer; }
 .mobile-library-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.mobile-library-theme { display: none; }
 .library-sort-label { margin-bottom: 6px; color: #8d958d; font-size: 10px; font-weight: 600; }
 .library-sort { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid #e6e8e1; border-radius: 8px; color: #404b43; background: #fbfaf7; font-size: 12px; }
 .mobile-library-list { display: grid; flex: 1; align-content: start; gap: 8px; margin: 16px -4px 12px; padding: 2px 4px 12px; overflow-y: auto; overscroll-behavior: contain; }
@@ -217,6 +218,7 @@ body.theme-dark .mobile-library-progress { background: #364039; }
 body.theme-dark .mobile-library-reading-badge { color: #cee0d0; background: #344638; }
 body.theme-dark .library-sort { border-color: #39443c; color: #d7ddd4; background: #27322b; }
 body.theme-dark .mobile-library-close { border-color: #39483d; color: #c9cfc5; }
+body.theme-dark .mobile-library-theme { border-color: #39483d; color: #c9cfc5; }
 body.theme-dark .mobile-library-import { border-color: #4a6651; color: #d1e0d1; background: #2b3b30; }
 body.mobile-library-open { overflow: hidden; }
 body.theme-dark .progress-track { background: #364039; }
@@ -251,12 +253,9 @@ body.theme-dark .sidebar-toggle-button[aria-expanded="false"] { color: #d3e2d4; 
 }
 @media (max-width: 700px) {
   html, body { overflow-x: clip; }
-  .topbar { position: sticky; z-index: 21; top: 0; height: 64px; grid-template-columns: 1fr auto; padding: 0 17px; }
-  .topbar-center { display: none; }
-  .topbar-actions { gap: 8px; }
+  .topbar, .topbar-actions { display: contents; }
+  .brand, .topbar-center, .topbar-actions > #theme-button, .import-button { display: none; }
   .sidebar-toggle-button { display: none; }
-  .import-button { padding: 9px 10px; }
-  .import-button span { font-size: 10px; }
   .workspace { display: block; height: auto; min-height: 0; }
   .sidebar { min-height: 0; padding: 0; border: 0; }
   .workspace.sidebar-collapsed .sidebar { display: flex; }
@@ -265,7 +264,7 @@ body.theme-dark .sidebar-toggle-button[aria-expanded="false"] { color: #d3e2d4; 
   .sidebar-heading .eyebrow, .sidebar-heading h2, .sidebar-heading .small-icon-button, .sidebar-rule, .sidebar-footer { display: none; }
   .library-list { display: none; }
   .current-chapter-card { display: none; }
-  .chapter-menu-toggle { position: fixed; z-index: 32; top: 68px; right: max(6px, env(safe-area-inset-right, 0px)); display: grid; width: 42px; height: 42px; place-items: center; padding: 0; border: 1px solid #e0e5dc; border-radius: 12px; color: #536d5b; background: rgba(248,249,245,.94); box-shadow: 0 3px 14px rgba(37,54,43,.16); cursor: pointer; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(10px); }
+  .chapter-menu-toggle { position: fixed; z-index: 32; top: max(10px, env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); display: grid; width: 42px; height: 42px; place-items: center; padding: 0; border: 1px solid #e0e5dc; border-radius: 12px; color: #536d5b; background: rgba(248,249,245,.94); box-shadow: 0 3px 14px rgba(37,54,43,.16); cursor: pointer; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(10px); }
   .chapter-menu-toggle, .mobile-library-toggle { transition: opacity .18s, visibility .18s; }
   body.reader-controls-hidden .chapter-menu-toggle:not([aria-expanded="true"]), body.reader-controls-hidden .mobile-library-toggle:not([aria-expanded="true"]) { visibility: hidden; opacity: 0; pointer-events: none; }
   .chapter-menu-toggle[aria-expanded="true"] { visibility: hidden; opacity: 0; pointer-events: none; }
@@ -273,11 +272,16 @@ body.theme-dark .sidebar-toggle-button[aria-expanded="false"] { color: #d3e2d4; 
   .chapter-menu-toggle:hover { background: #eef2eb; }
   .chapter-menu-toggle[aria-expanded="true"] { border-color: #bacbbd; color: #3e6048; background: #e8eee6; }
   .chapter-menu-icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .mobile-library-toggle { position: fixed; z-index: 32; top: 68px; left: max(6px, env(safe-area-inset-left, 0px)); width: 42px; height: 42px; flex: none; place-items: center; padding: 0; border: 1px solid #e0e5dc; border-radius: 12px; color: #536d5b; background: rgba(248,249,245,.94); box-shadow: 0 3px 14px rgba(37,54,43,.16); cursor: pointer; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(10px); }
+  .mobile-library-toggle { position: fixed; z-index: 32; top: max(10px, env(safe-area-inset-top, 0px)); left: max(6px, env(safe-area-inset-left, 0px)); width: 42px; height: 42px; flex: none; place-items: center; padding: 0; border: 1px solid #e0e5dc; border-radius: 12px; color: #536d5b; background: rgba(248,249,245,.94); box-shadow: 0 3px 14px rgba(37,54,43,.16); cursor: pointer; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(10px); }
   .mobile-library-toggle:hover { background: #eef2eb; }
   .mobile-library-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .mobile-library-toggle[aria-expanded="true"] { border-color: #bacbbd; color: #3e6048; background: #e8eee6; }
   .mobile-library-drawer { width: min(390px, 92vw); min-width: 0; padding: max(22px, env(safe-area-inset-top, 0px)) 18px max(18px, env(safe-area-inset-bottom, 0px)); }
+  .mobile-library-header { padding-bottom: 16px; }
+  .mobile-library-actions { display: flex; gap: 8px; }
+  .mobile-library-theme { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--line); border-radius: 9px; color: #758076; background: transparent; cursor: pointer; }
+  .mobile-library-theme svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .mobile-library-import { margin-bottom: 16px; }
   html.chapter-menu-open, body.chapter-menu-open { overflow: hidden; }
   .chapter-drawer { position: fixed; z-index: 31; top: 0; right: 0; bottom: 0; display: block; width: min(320px, 86vw); padding: 22px 18px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-left: 1px solid var(--line); background: var(--paper); box-shadow: -12px 0 32px rgba(32,43,36,.12); visibility: hidden; transform: translateX(102%); transition: transform .24s ease, visibility .24s; }
   .sidebar.chapters-open .chapter-drawer { visibility: visible; transform: translateX(0); }
@@ -295,7 +299,7 @@ body.theme-dark .sidebar-toggle-button[aria-expanded="false"] { color: #d3e2d4; 
   .library-item { min-width: 190px; padding: 5px 7px; }
   .mini-cover { width: 35px; height: 43px; }
   .main-content { padding: 0 16px calc(72px + env(safe-area-inset-bottom, 0px)); }
-  .reader-toolbar { position: sticky; z-index: 20; top: 64px; height: 50px; margin: 0 -16px; padding: 0 53px; background: var(--paper); transition: opacity .18s, visibility .18s; }
+  .reader-toolbar { position: sticky; z-index: 20; top: 0; height: 50px; margin: 0 -16px; padding: 0 53px; background: var(--paper); transition: opacity .18s, visibility .18s; }
   .breadcrumbs { min-width: 0; gap: 5px; font-size: 9px; }
   .breadcrumbs strong { max-width: clamp(68px, 25vw, 112px); }
   .reader-tools { flex: 0 0 auto; gap: 5px; }
@@ -324,7 +328,7 @@ body.theme-dark .sidebar-toggle-button[aria-expanded="false"] { color: #d3e2d4; 
   .chapter-reading-meta span:last-child { flex: 0 0 auto; color: var(--green-dark); }
   .chapter-reading-track { height: 3px; overflow: hidden; border-radius: 3px; background: #e7e9e3; }
   .chapter-reading-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: #79947e; transition: width .2s; }
-  .drop-overlay { top: 64px; }
+  .drop-overlay { top: 0; }
 }
 @media (max-width: 360px) {
   .mobile-library-drawer { width: 94vw; padding-right: 14px; padding-left: 14px; }

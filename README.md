@@ -45,6 +45,7 @@ The Android reader disables pinch zoom to keep the reader layout stable; use the
 - Import PDF, DOCX, TXT, and Markdown files, or drop a file into the page.
 - Detect common chapter headings (Chapter, Part, Prologue, Epilogue, and related headings); documents without headings remain a single readable section.
 - Navigate chapters from the sidebar and continue from saved reading progress. The desktop sidebar and reading pane scroll independently; on mobile, the chapter drawer scrolls independently while open. The mobile reader toolbar stays pinned at the top and can be hidden or shown by tapping the reading area.
+- On mobile, open the library to import books or change the reading theme; the app title and import button are removed from the top bar.
 - Browse the library on mobile or desktop with per-book progress bars; sort by last read, date added, or title.
 - On mobile, follow chapter progress and estimated remaining reading time in the bottom reader bar (estimated at 200 words per minute); the meter resets at each new chapter.
 - Adjust text size and switch between light, sepia, and night reading themes.

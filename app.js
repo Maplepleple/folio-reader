@@ -53,6 +53,7 @@ const elements = {
   mobileLibraryClose: document.querySelector("#mobile-library-close"),
   mobileLibraryList: document.querySelector("#mobile-library-list"),
   mobileBookCount: document.querySelector("#mobile-book-count"),
+  mobileLibraryTheme: document.querySelector("#mobile-library-theme"),
   librarySort: document.querySelector("#library-sort"),
   mobileLibraryImport: document.querySelector("#mobile-library-import"),
   chapterList: document.querySelector("#chapter-list"),
@@ -627,6 +628,13 @@ window.addEventListener("resize", () => {
 });
 
 elements.themeButton.addEventListener("click", () => {
+  cycleTheme();
+});
+elements.mobileLibraryTheme.addEventListener("click", () => {
+  cycleTheme();
+});
+
+function cycleTheme() {
   const themes = ["", "theme-sepia", "theme-dark"];
   const current = document.body.classList.contains("theme-sepia") ? 1
     : document.body.classList.contains("theme-dark") ? 2 : 0;
@@ -639,7 +647,7 @@ elements.themeButton.addEventListener("click", () => {
   }
   localStorage.setItem(THEME_KEY, next || "light");
   showToast(`${next === "theme-sepia" ? "Sepia" : next === "theme-dark" ? "Night" : "Light"} reading theme`);
-});
+}
 elements.increaseFont.addEventListener("click", () => {
   fontSize = Math.min(25, fontSize + 1);
   localStorage.setItem(FONT_KEY, String(fontSize));
