@@ -46,9 +46,13 @@ The Android reader disables pinch zoom to keep the reader layout stable; use the
 - Detect common chapter headings (Chapter, Part, Prologue, Epilogue, and related headings); documents without headings remain a single readable section.
 - Navigate chapters from the sidebar and continue from saved reading progress. The desktop sidebar and reading pane scroll independently; on mobile, the chapter drawer scrolls independently while open. The mobile reader toolbar stays pinned at the top and can be hidden or shown by tapping the reading area.
 - Open the app to a dark, cover-grid library with search and sorting. Switch between Library and History from the bottom navigation, or import books and change the reading theme from the options menu.
+- Add or import a book directly from the floating Add button at the bottom of the Library.
+- Keep the library header, category filters, and Library/History navigation fixed while scrolling the book list, even when the library contains many books.
+- Create, rename, and delete library categories, assign or remove categories using the long-press book actions, and filter the library by category. Book overviews show assigned categories without editable controls. Removing a category never removes its books.
+- Open a book from the library to view its title, cover, chapter list, and reading status before entering the reader. Choose a chapter directly or use Resume to return to the saved reading position. The reader back button and Android back navigation return to the chapter overview first.
 - Long-press a library book to mark all chapters read or unread, upload a custom cover, or delete the book. Its cover badge shows the number of unread chapters. Long-press a chapter in the reader's chapter list to mark that chapter read or unread; finished chapters are marked automatically as you read.
-- History groups recently opened books by day and shows the last chapter and reading time. Remove an entry from history without deleting its book.
-- Read in a focused, full-screen mobile layout with a pinned toolbar, chapter list, text-size controls, and a bottom chapter-progress and reading-time bar. Use the reader's back arrow to return to the library.
+- History groups recently opened books by day, with the most recently read book at the top, and shows the last chapter and reading time. Search history from its header and remove an entry without deleting its book.
+- Read in a focused, full-screen mobile layout with a pinned toolbar, chapter list, text-size controls, and a bottom chapter-progress and reading-time bar. Use the reader's back arrow to return to the chapter overview, then back again to the library.
 - On mobile, follow chapter progress and estimated remaining reading time in the bottom reader bar (estimated at 200 words per minute); the meter resets at each new chapter.
 - Adjust text size and switch between light, sepia, and night reading themes.
 - Keep imported text and reading progress in this browser's local storage. Documents are processed in your browser and are not uploaded to a server.

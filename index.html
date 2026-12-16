@@ -17,17 +17,18 @@
       <input id="cover-file-input" class="visually-hidden" type="file" accept="image/*">
       <main class="library-page" aria-labelledby="library-page-title">
         <header class="library-page-header">
+          <div class="library-page-toolbar">
           <h1 id="library-page-title">Library</h1>
           <div class="library-page-actions">
             <button class="icon-button" id="library-theme-button" type="button" aria-label="Change reading theme" title="Change reading theme" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
             </button>
-            <button class="import-button" id="library-import-button" type="button" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"></path></svg>
-              <span>Import a book</span>
-            </button>
             <button class="library-action-button" id="library-search-toggle" type="button" aria-label="Search your library" aria-expanded="false" title="Search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            </button>
+            <button class="library-categories-button" id="library-categories-button" type="button" aria-label="Add and manage book categories" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"></path><circle cx="8" cy="5" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="10" cy="19" r="2"></circle></svg>
+              <span>Add categories</span>
             </button>
             <button class="library-action-button" id="library-sort-toggle" type="button" aria-label="Sort library by last read" title="Sort">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"></path></svg>
@@ -36,9 +37,16 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
             </button>
             <div class="library-more-menu" id="library-more-menu" hidden>
-              <button type="button" data-library-action="import">Import a book</button>
               <button type="button" data-library-action="theme">Change reading theme</button>
             </div>
+          </div>
+          </div>
+          <div class="library-page-controls">
+            <label class="library-search-field" id="library-search-field" hidden>
+              <span class="visually-hidden">Search books</span>
+              <input id="library-search-input" type="search" placeholder="Search books" autocomplete="off">
+            </label>
+            <section class="library-categories" id="library-categories" aria-label="Filter books by category"></section>
           </div>
         </header>
         <section class="library-page-content">
@@ -57,10 +65,6 @@
               </select>
             </label>
           </div>
-          <label class="library-search-field" id="library-search-field" hidden>
-            <span class="visually-hidden">Search books</span>
-            <input id="library-search-input" type="search" placeholder="Search books" autocomplete="off">
-          </label>
           <p class="library-empty-state" id="library-empty-state" hidden></p>
           <div id="library-page-list" class="library-page-list"></div>
         </section>
@@ -74,6 +78,10 @@
             <span>History</span>
           </button>
         </nav>
+        <button class="library-add-button" id="library-import-button" type="button" aria-label="Add or import a book">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          <span>Add</span>
+        </button>
         <nav class="library-selection-bar" id="library-selection-bar" aria-label="Selected book actions" hidden>
           <button type="button" id="library-selection-close" aria-label="Cancel selection" title="Cancel selection">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
@@ -89,11 +97,93 @@
           <button type="button" data-selection-action="cover" aria-label="Upload a book cover" title="Upload cover image">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg>
           </button>
+          <button type="button" data-selection-action="categories" aria-label="Add selected books to categories" title="Add to categories">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2h6.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"></path><path d="M12 10v6m-3-3h6"></path></svg>
+          </button>
           <button type="button" data-selection-action="delete" aria-label="Delete selected books" title="Delete selected books">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"></path></svg>
           </button>
         </nav>
       </main>
+      <main class="book-overview" id="book-overview" aria-labelledby="overview-title">
+        <header class="book-overview-header">
+          <button class="overview-back-button" id="overview-back-button" type="button" aria-label="Back to your library" title="Back to your library">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          </button>
+          <span class="eyebrow">BOOK DETAILS</span>
+          <button class="overview-theme-button" id="overview-theme-button" type="button" aria-label="Change reading theme" title="Change reading theme">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+          </button>
+        </header>
+        <section class="book-overview-content">
+          <div class="book-overview-details">
+            <div class="overview-cover" id="overview-cover" aria-hidden="true">
+              <span class="overview-cover-title" id="overview-cover-title"></span>
+            </div>
+            <div class="book-overview-copy">
+              <span class="eyebrow">YOUR BOOK</span>
+              <h1 id="overview-title"></h1>
+              <p id="overview-author"></p>
+              <p class="overview-source" id="overview-source"></p>
+              <p class="overview-progress" id="overview-progress"></p>
+            </div>
+          </div>
+          <section class="overview-book-categories" aria-labelledby="overview-categories-title">
+            <div class="overview-book-categories-heading">
+              <h2 id="overview-categories-title">Categories</h2>
+            </div>
+            <div class="overview-category-options" id="overview-category-options"></div>
+          </section>
+          <div class="overview-chapters-heading">
+            <h2>Chapters</h2>
+            <span id="overview-chapter-count"></span>
+          </div>
+          <nav class="overview-chapter-list" id="overview-chapter-list" aria-label="Book chapters"></nav>
+        </section>
+        <div class="overview-resume-bar">
+          <button class="overview-resume-button" id="overview-resume-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+            <span id="overview-resume-label">Start reading</span>
+          </button>
+        </div>
+      </main>
+      <dialog class="category-manager" id="category-manager" aria-labelledby="category-manager-title">
+        <form method="dialog" class="category-manager-header">
+          <div>
+            <span class="eyebrow">ORGANIZE YOUR BOOKS</span>
+            <h2 id="category-manager-title">Manage categories</h2>
+          </div>
+          <button type="submit" class="category-dialog-close" aria-label="Close category manager">×</button>
+        </form>
+        <form class="category-create-form" id="category-create-form">
+          <label for="new-category-name">Add a category</label>
+          <div>
+            <input id="new-category-name" name="category-name" type="text" maxlength="40" placeholder="e.g. Fantasy" required>
+            <button type="submit">Add</button>
+          </div>
+        </form>
+        <p class="category-manager-empty" id="category-manager-empty">No categories yet. Add one to organize your books.</p>
+        <div class="category-manager-list" id="category-manager-list"></div>
+      </dialog>
+      <dialog class="category-assignment-dialog" id="category-assignment-dialog" aria-labelledby="category-assignment-title">
+        <form id="category-assignment-form">
+          <header class="category-assignment-header">
+            <div>
+              <span class="eyebrow">ORGANIZE SELECTED BOOKS</span>
+              <h2 id="category-assignment-title">Add to categories</h2>
+            </div>
+            <button type="button" class="category-dialog-close" data-category-assignment-cancel aria-label="Close category assignment">×</button>
+          </header>
+          <p class="category-assignment-description" id="category-assignment-description"></p>
+          <p class="category-assignment-empty" id="category-assignment-empty" hidden>No categories yet. Create a category to organize your books.</p>
+          <button class="category-assignment-manage" id="category-assignment-manage" type="button" hidden>Manage categories</button>
+          <div class="category-assignment-list" id="category-assignment-list"></div>
+          <div class="category-assignment-actions">
+            <button type="button" class="category-assignment-cancel" data-category-assignment-cancel>Cancel</button>
+            <button type="submit" class="category-assignment-save" id="category-assignment-save">Save</button>
+          </div>
+        </form>
+      </dialog>
       <header class="topbar">
         <a class="brand" href="#" aria-label="Folio home">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
