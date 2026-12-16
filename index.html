@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f4ef">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <meta name="description" content="A quiet, comfortable place to read your books.">
     <title>Folio — your reading room</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,6 +13,87 @@
   </head>
   <body>
     <div class="app-shell">
+      <input id="file-input" class="visually-hidden" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+      <input id="cover-file-input" class="visually-hidden" type="file" accept="image/*">
+      <main class="library-page" aria-labelledby="library-page-title">
+        <header class="library-page-header">
+          <h1 id="library-page-title">Library</h1>
+          <div class="library-page-actions">
+            <button class="icon-button" id="library-theme-button" type="button" aria-label="Change reading theme" title="Change reading theme" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+            </button>
+            <button class="import-button" id="library-import-button" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"></path></svg>
+              <span>Import a book</span>
+            </button>
+            <button class="library-action-button" id="library-search-toggle" type="button" aria-label="Search your library" aria-expanded="false" title="Search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            </button>
+            <button class="library-action-button" id="library-sort-toggle" type="button" aria-label="Sort library by last read" title="Sort">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"></path></svg>
+            </button>
+            <button class="library-action-button" id="library-more-toggle" type="button" aria-label="More library options" aria-expanded="false" title="More">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+            </button>
+            <div class="library-more-menu" id="library-more-menu" hidden>
+              <button type="button" data-library-action="import">Import a book</button>
+              <button type="button" data-library-action="theme">Change reading theme</button>
+            </div>
+          </div>
+        </header>
+        <section class="library-page-content">
+          <div class="library-page-heading">
+            <div>
+              <span class="eyebrow">YOUR PERSONAL LIBRARY</span>
+              <h1 id="library-page-old-title">My library <span id="library-page-count" class="count-badge">1</span></h1>
+              <p>Pick up where you left off, or find your next read.</p>
+            </div>
+            <label class="library-page-sort-wrap" for="library-sort">
+              <span>Sort by</span>
+              <select class="library-sort" id="library-sort">
+                <option value="last-read">Last read</option>
+                <option value="date-added">Date added</option>
+                <option value="alphabetical">Alphabetically</option>
+              </select>
+            </label>
+          </div>
+          <label class="library-search-field" id="library-search-field" hidden>
+            <span class="visually-hidden">Search books</span>
+            <input id="library-search-input" type="search" placeholder="Search books" autocomplete="off">
+          </label>
+          <p class="library-empty-state" id="library-empty-state" hidden></p>
+          <div id="library-page-list" class="library-page-list"></div>
+        </section>
+        <nav class="library-bottom-nav" aria-label="Library navigation">
+          <button class="library-nav-button active" id="library-tab-library" type="button" data-library-tab="library" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"></path><path d="M5 4.5v17M9 6h7"></path></svg>
+            <span>Library</span>
+          </button>
+          <button class="library-nav-button" id="library-tab-history" type="button" data-library-tab="history">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"></path><path d="M3 3v5h5m4-1v5l3 2"></path></svg>
+            <span>History</span>
+          </button>
+        </nav>
+        <nav class="library-selection-bar" id="library-selection-bar" aria-label="Selected book actions" hidden>
+          <button type="button" id="library-selection-close" aria-label="Cancel selection" title="Cancel selection">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+          <span id="library-selection-count">1</span>
+          <span class="selection-bar-spacer"></span>
+          <button type="button" data-selection-action="read" aria-label="Mark all chapters as read" title="Mark all as read">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4L17 6M9 12l4 4L23 6"></path></svg>
+          </button>
+          <button type="button" data-selection-action="unread" aria-label="Mark all chapters as unread" title="Mark all as unread">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4L17 6M9 12l4 4L23 6M4 4l16 16"></path></svg>
+          </button>
+          <button type="button" data-selection-action="cover" aria-label="Upload a book cover" title="Upload cover image">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg>
+          </button>
+          <button type="button" data-selection-action="delete" aria-label="Delete selected books" title="Delete selected books">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"></path></svg>
+          </button>
+        </nav>
+      </main>
       <header class="topbar">
         <a class="brand" href="#" aria-label="Folio home">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
@@ -26,14 +107,10 @@
           <button class="icon-button" id="theme-button" type="button" aria-label="Change reading theme" title="Change reading theme">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
           </button>
-          <button class="mobile-library-toggle" id="mobile-library-toggle" type="button" aria-expanded="false" aria-controls="mobile-library-drawer" aria-label="Open your library" title="Open your library">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 5.5v16M8 7h8m-8 4h8"></path></svg>
-          </button>
           <button class="import-button" id="import-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"></path></svg>
             <span>Import a book</span>
           </button>
-          <input id="file-input" class="visually-hidden" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
         </div>
       </header>
 
@@ -57,7 +134,7 @@
               <strong id="current-chapter-title">The keeper's window</strong>
             </span>
           </div>
-          <button class="chapter-menu-toggle" id="chapter-menu-toggle" type="button" aria-expanded="false" aria-controls="chapter-list">
+          <button class="chapter-menu-toggle legacy-chapter-toggle" id="chapter-menu-toggle-old" type="button" aria-expanded="false" aria-controls="chapter-list">
             <svg class="chapter-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 5.5v16M8 7h8m-8 4h8"></path></svg>
             <span class="visually-hidden">Open chapters</span>
             <span class="visually-hidden" id="mobile-current-chapter-title">The keeper's window</span>
@@ -78,13 +155,16 @@
             </div>
             <nav id="chapter-list" class="chapter-list" aria-label="Chapters"></nav>
           </div>
+          <div class="chapter-action-menu" id="chapter-action-menu" hidden>
+            <button type="button" data-chapter-action="read">Mark as read</button>
+            <button type="button" data-chapter-action="unread">Mark as unread</button>
+          </div>
           <div class="sidebar-footer">
             <span class="footer-sparkle" aria-hidden="true">✳</span>
             <p>Your books stay yours.<br><span>Everything is saved on this device.</span></p>
           </div>
         </aside>
 
-        <div id="mobile-library-backdrop" class="mobile-library-backdrop" aria-hidden="true"></div>
         <section id="mobile-library-drawer" class="mobile-library-drawer" aria-label="Your library" aria-hidden="true">
           <div class="mobile-library-header">
             <div>
@@ -104,8 +184,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"></path></svg>
             Import a book
           </button>
-          <label class="library-sort-label" for="library-sort">Sort by</label>
-          <select class="library-sort" id="library-sort">
+          <label class="library-sort-label" for="drawer-library-sort">Sort by</label>
+          <select class="library-sort" id="drawer-library-sort">
             <option value="last-read">Last read</option>
             <option value="date-added">Date added</option>
             <option value="alphabetical">Alphabetically</option>
@@ -115,12 +195,34 @@
 
         <main class="main-content">
           <div class="reader-toolbar">
-            <div class="breadcrumbs"><span>My library</span><span class="crumb-divider">/</span><strong id="breadcrumb-title">The Last Lighthouse</strong></div>
+            <div class="reader-heading">
+              <button class="mobile-library-toggle" id="mobile-library-toggle" type="button" aria-label="Back to your library" title="Back to your library">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+              </button>
+              <div class="breadcrumbs"><span>My library</span><span class="crumb-divider">/</span><strong id="breadcrumb-title">The Last Lighthouse</strong></div>
+              <strong class="reader-book-title" id="reader-book-title">The Last Lighthouse</strong>
+            </div>
             <div class="reader-tools">
               <span class="save-status"><span class="save-dot"></span> Progress saved</span>
               <span class="tool-divider"></span>
-              <button class="text-size-button" id="decrease-font" type="button" aria-label="Decrease text size">A−</button>
-              <button class="text-size-button text-size-large" id="increase-font" type="button" aria-label="Increase text size">A+</button>
+              <button class="text-size-button desktop-text-size-button" id="decrease-font-desktop" type="button" aria-label="Decrease text size">A−</button>
+              <button class="text-size-button text-size-large desktop-text-size-button" id="increase-font-desktop" type="button" aria-label="Increase text size">A+</button>
+              <button class="reader-action-button" id="reader-save-button" type="button" aria-label="Save reading progress" title="Save reading progress">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
+              </button>
+              <button class="reader-action-button reader-aa-button" id="reader-font-toggle" type="button" aria-label="Text settings" aria-expanded="false" title="Text settings">Aa</button>
+              <button class="chapter-menu-toggle" id="chapter-menu-toggle" type="button" aria-expanded="false" aria-controls="chapter-list" aria-label="Open chapters" title="Chapters">
+                <svg class="chapter-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle><path d="M9 6h12M9 12h12M9 18h12"></path></svg>
+              </button>
+              <div class="reader-font-popover" id="reader-font-popover" hidden>
+                <span>Text size</span>
+                <div>
+                  <button class="text-size-button" id="decrease-font" type="button" aria-label="Decrease text size">A−</button>
+                  <button class="text-size-button text-size-large" id="increase-font" type="button" aria-label="Increase text size">A+</button>
+                </div>
+                <button class="reader-theme-button" id="reader-theme-button" type="button">Change reading theme</button>
+              </div>
+              <span class="visually-hidden">Progress saved</span>
             </div>
           </div>
 

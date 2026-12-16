@@ -3,12 +3,16 @@ const ACTIVE_BOOK_KEY = "folio-active-book";
 const LIBRARY_SORT_KEY = "folio-library-sort";
 const THEME_KEY = "folio-theme";
 const FONT_KEY = "folio-font-size";
+const HIDDEN_SAMPLE_KEY = "folio-sample-hidden";
 
 const sampleBook = {
   id: "folio-sample",
   title: "The Last Lighthouse",
   author: "A short story for a quieter evening",
   source: "Folio original",
+  readChapters: [false, false, false],
+  manualUnreadChapters: [false, false, false],
+  currentChapterIndex: 0,
   chapters: [
     {
       title: "The keeper's window",
@@ -39,6 +43,25 @@ const sampleBook = {
 };
 
 const elements = {
+  appShell: document.querySelector(".app-shell"),
+  libraryPage: document.querySelector(".library-page"),
+  libraryPageList: document.querySelector("#library-page-list"),
+  libraryPageCount: document.querySelector("#library-page-count"),
+  libraryPageImport: document.querySelector("#library-import-button"),
+  libraryPageTheme: document.querySelector("#library-theme-button"),
+  librarySearchToggle: document.querySelector("#library-search-toggle"),
+  librarySearchField: document.querySelector("#library-search-field"),
+  librarySearchInput: document.querySelector("#library-search-input"),
+  librarySortToggle: document.querySelector("#library-sort-toggle"),
+  libraryMoreToggle: document.querySelector("#library-more-toggle"),
+  libraryMoreMenu: document.querySelector("#library-more-menu"),
+  libraryEmptyState: document.querySelector("#library-empty-state"),
+  libraryTabs: [...document.querySelectorAll("[data-library-tab]")],
+  libraryBottomNav: document.querySelector(".library-bottom-nav"),
+  librarySelectionBar: document.querySelector("#library-selection-bar"),
+  librarySelectionCount: document.querySelector("#library-selection-count"),
+  librarySelectionClose: document.querySelector("#library-selection-close"),
+  coverInput: document.querySelector("#cover-file-input"),
   input: document.querySelector("#file-input"),
   importButton: document.querySelector("#import-button"),
   sidebarToggle: document.querySelector("#sidebar-toggle-button"),
@@ -48,14 +71,7 @@ const elements = {
   library: document.querySelector("#library-list"),
   bookCount: document.querySelector("#book-count"),
   mobileLibraryToggle: document.querySelector("#mobile-library-toggle"),
-  mobileLibraryDrawer: document.querySelector("#mobile-library-drawer"),
-  mobileLibraryBackdrop: document.querySelector("#mobile-library-backdrop"),
-  mobileLibraryClose: document.querySelector("#mobile-library-close"),
-  mobileLibraryList: document.querySelector("#mobile-library-list"),
-  mobileBookCount: document.querySelector("#mobile-book-count"),
-  mobileLibraryTheme: document.querySelector("#mobile-library-theme"),
   librarySort: document.querySelector("#library-sort"),
-  mobileLibraryImport: document.querySelector("#mobile-library-import"),
   chapterList: document.querySelector("#chapter-list"),
   chapterCount: document.querySelector("#chapter-count"),
   chapterBookTitle: document.querySelector("#chapter-book-title"),
@@ -68,8 +84,10 @@ const elements = {
   chapterMenuToggle: document.querySelector("#chapter-menu-toggle"),
   chapterDrawerClose: document.querySelector("#chapter-drawer-close"),
   chapterDrawerBackdrop: document.querySelector("#chapter-drawer-backdrop"),
+  chapterActionMenu: document.querySelector("#chapter-action-menu"),
   sidebar: document.querySelector(".sidebar"),
   title: document.querySelector("#book-title"),
+  readerBookTitle: document.querySelector("#reader-book-title"),
   coverTitle: document.querySelector("#cover-title"),
   coverAuthor: document.querySelector("#cover-author"),
   byline: document.querySelector("#book-byline"),
@@ -83,6 +101,12 @@ const elements = {
   toast: document.querySelector("#toast"),
   dropOverlay: document.querySelector("#drop-overlay"),
   themeButton: document.querySelector("#theme-button"),
+  readerThemeButton: document.querySelector("#reader-theme-button"),
+  readerSaveButton: document.querySelector("#reader-save-button"),
+  readerFontToggle: document.querySelector("#reader-font-toggle"),
+  readerFontPopover: document.querySelector("#reader-font-popover"),
+  decreaseFontDesktop: document.querySelector("#decrease-font-desktop"),
+  increaseFontDesktop: document.querySelector("#increase-font-desktop"),
   increaseFont: document.querySelector("#increase-font"),
   decreaseFont: document.querySelector("#decrease-font")
 };
@@ -94,6 +118,19 @@ let saveTimer;
 let toastTimer;
 let scrollFrame = false;
 let fontSize = Number(localStorage.getItem(FONT_KEY)) || 17;
+let libraryTab = "library";
+let returnLibraryTab = "library";
+let librarySearchQuery = "";
+let librarySearchOpen = false;
+let selectedBookIds = new Set();
+let longPressTimer;
+let suppressLibraryClick = false;
+let suppressedLibraryBookId = "";
+let suppressLibraryClickTimer;
+let suppressChapterClick = false;
+let suppressedChapterId = "";
+let suppressChapterClickTimer;
+let chapterActionIndex = -1;
 
 function loadBooks() {
   try {
@@ -103,15 +140,51 @@ function loadBooks() {
       typeof book.title === "string" && Array.isArray(book.chapters) &&
       book.chapters.every(chapter => chapter && typeof chapter.title === "string" && Array.isArray(chapter.content)));
     if (validBooks.length !== saved.length) throw new Error("One or more saved books could not be read.");
-    return [sampleBook, ...validBooks.filter(book => book.id !== sampleBook.id).map(book => ({
+    const savedSample = validBooks.find(book => book.id === sampleBook.id);
+    const restoredSample = savedSample ? {
+      ...sampleBook,
+      readChapters: sampleBook.chapters.map((_, index) =>
+        Array.isArray(savedSample.readChapters) && savedSample.readChapters[index] === true
+      ),
+      manualUnreadChapters: sampleBook.chapters.map((_, index) =>
+        Array.isArray(savedSample.manualUnreadChapters) && savedSample.manualUnreadChapters[index] === true
+      ),
+      currentChapterIndex: Math.max(0, Math.min(sampleBook.chapters.length - 1, Number(savedSample.currentChapterIndex) || 0)),
+      lastReadAt: Number(savedSample.lastReadAt) || 0,
+      progress: Math.max(0, Math.min(1, Number(savedSample.progress) || 0)),
+      coverImage: typeof savedSample.coverImage === "string" &&
+        /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(savedSample.coverImage) ? savedSample.coverImage : ""
+    } : sampleBook;
+    const restoredBooks = validBooks.filter(book => book.id !== sampleBook.id).map(book => ({
       ...book,
       addedAt: Number(book.addedAt) || 0,
-      lastReadAt: Number(book.lastReadAt) || 0
-    }))];
+      lastReadAt: Number(book.lastReadAt) || 0,
+      currentChapterIndex: Math.max(0, Math.min(book.chapters.length - 1, Number(book.currentChapterIndex) || 0)),
+      readChapters: book.chapters.map((_, index) => Array.isArray(book.readChapters) && book.readChapters[index] === true),
+      manualUnreadChapters: book.chapters.map((_, index) =>
+        Array.isArray(book.manualUnreadChapters) && book.manualUnreadChapters[index] === true
+      ),
+      coverImage: typeof book.coverImage === "string" &&
+        /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(book.coverImage) ? book.coverImage : ""
+    }));
+    return [
+      ...(localStorage.getItem(HIDDEN_SAMPLE_KEY) === "true" ? [] : [restoredSample]),
+      ...restoredBooks
+    ];
   } catch (error) {
     console.error("Could not load the saved library.", error);
     return [sampleBook];
   }
+}
+
+function suppressNextChapterClick(chapterId) {
+  suppressChapterClick = true;
+  suppressedChapterId = chapterId;
+  clearTimeout(suppressChapterClickTimer);
+  suppressChapterClickTimer = setTimeout(() => {
+    suppressChapterClick = false;
+    suppressedChapterId = "";
+  }, 750);
 }
 
 function loadLibrarySort() {
@@ -149,52 +222,126 @@ function setSidebarCollapsed(collapsed) {
 function sortedBooks() {
   return [...books].sort((a, b) => {
     if (librarySort === "alphabetical") return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-    const field = librarySort === "date-added" ? "addedAt" : "lastReadAt";
-    return (Number(b[field]) || 0) - (Number(a[field]) || 0) || a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+    const timeFor = book => librarySort === "date-added"
+      ? Number(book.addedAt) || 0
+      : Number(book.lastReadAt) || Number(book.addedAt) || 0;
+    return timeFor(b) - timeFor(a) || a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
   });
 }
 
 function activeBook() {
-  return books.find(book => book.id === activeBookId) || books[0];
+  return books.find(book => book.id === activeBookId) || books[0] || sampleBook;
 }
 
-function openLibrary() {
+function unreadChapterCount(book) {
+  return book.chapters.reduce((count, _, index) => count + (book.readChapters?.[index] === true ? 0 : 1), 0);
+}
+
+function setChapterReadState(book, chapterIndex, isRead, manual = false) {
+  if (!Array.isArray(book.readChapters) || book.readChapters.length !== book.chapters.length) {
+    book.readChapters = book.chapters.map((_, index) => book.readChapters?.[index] === true);
+  }
+  if (!Array.isArray(book.manualUnreadChapters) || book.manualUnreadChapters.length !== book.chapters.length) {
+    book.manualUnreadChapters = book.chapters.map((_, index) => book.manualUnreadChapters?.[index] === true);
+  }
+  book.readChapters[chapterIndex] = isRead;
+  if (manual) book.manualUnreadChapters[chapterIndex] = !isRead;
+}
+
+function closeLibraryMore() {
+  elements.libraryMoreMenu.hidden = true;
+  elements.libraryMoreToggle.setAttribute("aria-expanded", "false");
+}
+
+function closeReaderFontMenu() {
+  elements.readerFontToggle.setAttribute("aria-expanded", "false");
+  elements.readerFontPopover.hidden = true;
+}
+
+function updateLibrarySelection() {
+  const selecting = selectedBookIds.size > 0;
+  elements.librarySelectionBar.hidden = !selecting;
+  elements.libraryPageList.classList.toggle("selection-mode", selecting);
+  elements.libraryBottomNav?.classList.toggle("selection-hidden", selecting);
+  elements.librarySelectionCount.textContent = String(selectedBookIds.size);
+  if (selecting) {
+    elements.libraryMoreMenu.hidden = true;
+    elements.libraryMoreToggle.setAttribute("aria-expanded", "false");
+  }
+}
+
+function selectBook(bookId, additive = false) {
+  if (!additive) selectedBookIds.clear();
+  selectedBookIds.add(bookId);
+  renderLibraryPage();
+  updateLibrarySelection();
+}
+
+function suppressNextLibraryClick(bookId) {
+  suppressLibraryClick = true;
+  suppressedLibraryBookId = bookId;
+  clearTimeout(suppressLibraryClickTimer);
+  suppressLibraryClickTimer = setTimeout(() => {
+    suppressLibraryClick = false;
+    suppressedLibraryBookId = "";
+  }, 750);
+}
+
+function closeChapterActionMenu() {
+  elements.chapterActionMenu.hidden = true;
+  chapterActionIndex = -1;
+}
+
+function openChapterActionMenu(button) {
+  const index = Number(button.dataset.chapterId.replace("chapter-", ""));
+  if (!Number.isInteger(index) || !activeBook().chapters[index]) return;
+  chapterActionIndex = index;
+  const isRead = activeBook().readChapters?.[index] === true;
+  elements.chapterActionMenu.querySelector("[data-chapter-action='read']").hidden = isRead;
+  elements.chapterActionMenu.querySelector("[data-chapter-action='unread']").hidden = !isRead;
+  elements.chapterActionMenu.style.left = `${Math.max(12, Math.min(button.getBoundingClientRect().left, window.innerWidth - 210))}px`;
+  elements.chapterActionMenu.style.top = `${Math.max(12, Math.min(button.getBoundingClientRect().top, window.innerHeight - 110))}px`;
+  elements.chapterActionMenu.hidden = false;
+}
+
+function showLibrary() {
   closeChapterMenu();
-  renderMobileLibrary();
-  elements.mobileLibraryToggle.setAttribute("aria-expanded", "true");
-  elements.mobileLibraryToggle.setAttribute("aria-label", "Library open");
-  elements.mobileLibraryDrawer.setAttribute("aria-hidden", "false");
-  elements.mobileLibraryBackdrop.classList.add("visible");
-  elements.mobileLibraryDrawer.classList.add("visible");
-  document.body.classList.add("mobile-library-open");
-  elements.mobileLibraryClose.focus();
-}
-
-function closeLibrary({ restoreFocus = true } = {}) {
-  elements.mobileLibraryToggle.setAttribute("aria-expanded", "false");
-  elements.mobileLibraryToggle.setAttribute("aria-label", "Open your library");
-  elements.mobileLibraryDrawer.setAttribute("aria-hidden", "true");
-  elements.mobileLibraryBackdrop.classList.remove("visible");
-  elements.mobileLibraryDrawer.classList.remove("visible");
-  document.body.classList.remove("mobile-library-open");
-  if (restoreFocus) elements.mobileLibraryToggle.focus();
+  closeReaderFontMenu();
+  closeChapterActionMenu();
+  selectedBookIds.clear();
+  updateLibrarySelection();
+  libraryTab = returnLibraryTab;
+  librarySearchQuery = "";
+  librarySearchOpen = false;
+  elements.librarySearchField.hidden = true;
+  elements.librarySearchToggle.setAttribute("aria-expanded", "false");
+  elements.librarySearchInput.value = "";
+  closeLibraryMore();
+  renderLibraryPage();
+  elements.appShell.classList.remove("reader-open");
+  document.body.classList.remove("reader-controls-hidden");
+  elements.mobileLibraryToggle.setAttribute("aria-label", "Back to your library");
+  elements.mobileLibraryToggle.title = "Back to your library";
+  document.title = "Folio — your reading room";
+  window.scrollTo(0, 0);
 }
 
 function loadActiveBookId() {
   try {
     const savedId = localStorage.getItem(ACTIVE_BOOK_KEY);
-    return books.some(book => book.id === savedId) ? savedId : books[0].id;
+    return books.some(book => book.id === savedId) ? savedId : books[0]?.id || sampleBook.id;
   } catch (error) {
     console.error("Could not restore the last opened book.", error);
-    return books[0].id;
+    return books[0]?.id || sampleBook.id;
   }
 }
 
 function saveBooks() {
   try {
     const book = activeBook();
-    book.lastReadAt = Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(books.filter(book => book.id !== sampleBook.id)));
+    if (elements.appShell.classList.contains("reader-open")) book.lastReadAt = Date.now();
+    if (!books.some(item => item.id === sampleBook.id)) localStorage.setItem(HIDDEN_SAMPLE_KEY, "true");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
     localStorage.setItem(ACTIVE_BOOK_KEY, activeBookId);
     document.querySelector(".save-status").setAttribute("aria-label", "Reading progress saved on this device");
   } catch (error) {
@@ -213,12 +360,16 @@ function render() {
   const book = activeBook();
   elements.title.textContent = book.title;
   elements.coverTitle.textContent = book.title.toUpperCase();
+  const cover = document.querySelector("#book-cover");
+  cover.style.backgroundImage = book.coverImage ? `url("${book.coverImage}")` : "";
+  cover.classList.toggle("has-uploaded-cover", Boolean(book.coverImage));
   elements.coverAuthor.textContent = book.source === "Folio original" ? "A FOLIO ORIGINAL" : book.source || "YOUR BOOK";
   elements.byline.textContent = book.author || "Imported book";
   elements.breadcrumb.textContent = book.title;
+  elements.readerBookTitle.textContent = book.title;
   document.title = `${book.title} — Folio`;
   elements.bookCount.textContent = String(books.length);
-  elements.mobileBookCount.textContent = String(books.length);
+  elements.libraryPageCount.textContent = String(books.length);
   elements.librarySort.value = librarySort;
   elements.chapterCount.textContent = `${book.chapters.length} ${book.chapters.length === 1 ? "chapter" : "chapters"}`;
   elements.chapterBookTitle.textContent = book.title;
@@ -228,13 +379,20 @@ function render() {
       <span class="mini-cover" aria-hidden="true"><span class="mini-sun"></span></span>
       <span><span class="library-item-title">${safeText(item.title)}</span><span class="library-item-subtitle">${safeText(item.source || "Your book")}</span></span>
     </button>`).join("");
-  renderMobileLibrary();
+  renderLibraryPage();
 
+  if (!Array.isArray(book.readChapters) || book.readChapters.length !== book.chapters.length) {
+    book.readChapters = book.chapters.map((_, index) => book.readChapters?.[index] === true);
+  }
+  if (!Array.isArray(book.manualUnreadChapters) || book.manualUnreadChapters.length !== book.chapters.length) {
+    book.manualUnreadChapters = book.chapters.map((_, index) => book.manualUnreadChapters?.[index] === true);
+  }
   elements.chapterList.innerHTML = book.chapters.map((chapter, index) => `
-    <button class="chapter-link" type="button" data-chapter-id="chapter-${index}" aria-current="false">
+    <button class="chapter-link ${book.readChapters[index] ? "is-read" : ""}" type="button" data-chapter-id="chapter-${index}" aria-current="false">
       <span class="chapter-number">${String(index + 1).padStart(2, "0")}</span>
       <span>${safeText(chapter.title)}</span>
       <span class="chapter-current-badge">READING</span>
+      <span class="chapter-read-badge" aria-label="${book.readChapters[index] ? "Read" : "Unread"}">${book.readChapters[index] ? "✓" : ""}</span>
     </button>`).join("");
 
   elements.content.innerHTML = book.chapters.map((chapter, index) => `
@@ -253,24 +411,89 @@ function render() {
   updateActiveChapter();
 }
 
-function renderMobileLibrary() {
-  elements.mobileBookCount.textContent = String(books.length);
-  elements.mobileLibraryList.innerHTML = sortedBooks().map(item => {
-    const percent = Math.round(Math.max(0, Math.min(1, Number(item.progress) || 0)) * 100);
+function renderLibraryPage() {
+  elements.libraryPageCount.textContent = String(books.length);
+  const historyView = libraryTab === "history";
+  const query = librarySearchQuery.trim().toLocaleLowerCase();
+  const visibleBooks = sortedBooks().filter(item =>
+    (!historyView || Number(item.lastReadAt) > 0) &&
+    (!query || `${item.title} ${item.author || ""} ${item.source || ""}`.toLocaleLowerCase().includes(query))
+  );
+  const sortLabels = { "last-read": "last read", "date-added": "date added", alphabetical: "title" };
+  document.querySelector("#library-page-title").textContent = historyView ? "History" : "Library";
+  elements.librarySortToggle.setAttribute("aria-label", `Sort library by ${sortLabels[librarySort]}`);
+  elements.libraryTabs.forEach(tab => {
+    const active = tab.dataset.libraryTab === libraryTab;
+    tab.classList.toggle("active", active);
+    if (active) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
+  elements.libraryEmptyState.hidden = visibleBooks.length > 0;
+  elements.libraryEmptyState.textContent = query
+    ? "No books match your search."
+    : historyView ? "Books you open will appear here." : "Your library is empty. Import a book to get started.";
+  if (historyView) {
+    elements.libraryPageList.classList.add("history-list");
+    elements.libraryPageList.innerHTML = renderHistory(visibleBooks);
+    return;
+  }
+  elements.libraryPageList.classList.remove("history-list");
+  elements.libraryPageList.innerHTML = visibleBooks.map((item, index) => {
+    const remaining = unreadChapterCount(item);
+    const coverStyle = item.coverImage ? ` style="background-image: url('${safeText(item.coverImage)}')"` : "";
     return `
-      <button class="mobile-library-book ${item.id === activeBookId ? "active" : ""}" type="button" data-mobile-book-id="${safeText(item.id)}" aria-current="${item.id === activeBookId ? "true" : "false"}">
-        <span class="mobile-library-cover" aria-hidden="true"><span></span></span>
-        <span class="mobile-library-book-details">
-          <span class="mobile-library-book-title">${safeText(item.title)}</span>
-          <span class="mobile-library-book-source">${safeText(item.source || "Your book")}</span>
-          <span class="mobile-library-progress" role="progressbar" aria-label="Reading progress for ${safeText(item.title)}" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
-            <span class="mobile-library-progress-fill" style="width: ${percent}%"></span>
-          </span>
-          <span class="mobile-library-progress-label">${percent > 0 ? `${percent}% read` : "Not started"}</span>
+      <button class="library-page-book ${selectedBookIds.has(item.id) ? "selected" : ""}" type="button" data-library-book-id="${safeText(item.id)}" aria-label="${selectedBookIds.has(item.id) ? "Selected " : "Open "}${safeText(item.title)}">
+        <span class="library-page-cover cover-art-${index % 6 + 1}${item.coverImage ? " has-uploaded-cover" : ""}"${coverStyle} aria-hidden="true">
+          <span class="library-page-chapter-count">${remaining}</span>
+          <span class="library-page-cover-title">${safeText(item.title)}</span>
         </span>
-        ${item.id === activeBookId ? '<span class="mobile-library-reading-badge">OPEN</span>' : ""}
       </button>`;
   }).join("");
+}
+
+function historyDayLabel(timestamp, now = new Date()) {
+  const date = new Date(timestamp);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: date.getFullYear() === now.getFullYear() ? undefined : "numeric" }).format(date);
+}
+
+function renderHistory(historyBooks) {
+  const grouped = new Map();
+  for (const book of historyBooks) {
+    const timestamp = Number(book.lastReadAt) || 0;
+    const label = historyDayLabel(timestamp);
+    if (!grouped.has(label)) grouped.set(label, []);
+    grouped.get(label).push(book);
+  }
+  return [...grouped].map(([label, dayBooks]) => `
+    <section class="history-day-group">
+      <h2>${safeText(label)}</h2>
+      ${dayBooks.map((book, index) => {
+        const chapterIndex = Math.max(0, Math.min(book.chapters.length - 1, Number(book.currentChapterIndex) || 0));
+        const chapterTitle = book.chapters[chapterIndex]?.title || "Not started";
+        const time = Number(book.lastReadAt)
+          ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(book.lastReadAt))
+          : "";
+        const coverStyle = book.coverImage ? ` style="background-image: url('${safeText(book.coverImage)}')"` : "";
+        return `
+          <article class="history-book-row">
+            <button type="button" class="history-book-open" data-library-book-id="${safeText(book.id)}" aria-label="Continue ${safeText(book.title)}, ${safeText(chapterTitle)}">
+              <span class="history-cover cover-art-${index % 6 + 1}${book.coverImage ? " has-uploaded-cover" : ""}"${coverStyle} aria-hidden="true"></span>
+              <span class="history-book-copy">
+                <strong>${safeText(book.title)}</strong>
+                <span>${safeText(chapterTitle)}${time ? ` · ${safeText(time)}` : ""}</span>
+              </span>
+            </button>
+            <button type="button" class="history-remove-button" data-history-remove="${safeText(book.id)}" aria-label="Remove ${safeText(book.title)} from history" title="Remove from history">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"></path></svg>
+            </button>
+          </article>`;
+      }).join("")}
+    </section>`).join("");
 }
 
 function updateActiveChapter() {
@@ -309,7 +532,7 @@ function updateActiveChapter() {
   const wordCount = Number(current.dataset.wordCount) || 0;
   const minutesLeft = Math.ceil(wordCount * (1 - chapterProgress) / 200);
   const chapterTitle = activeBook().chapters[chapterIndex]?.title || current.querySelector("h2").textContent;
-  elements.chapterReadingTitle.textContent = `Chapter ${String(chapterIndex + 1).padStart(2, "0")} · ${chapterTitle}`;
+  elements.chapterReadingTitle.textContent = `Current chapter reading · ${chapterTitle}`;
   elements.chapterReadingTime.textContent = chapterProgress >= 1
     ? "Chapter complete"
     : `${Math.max(minutesLeft, 1)} min left`;
@@ -319,11 +542,49 @@ function updateActiveChapter() {
   elements.currentChapterTitle.textContent = currentTitle;
   elements.mobileCurrentChapterTitle.textContent = currentTitle;
   elements.chapterMenuToggle.setAttribute("aria-label", `Toggle chapter menu. Currently reading: ${currentTitle}`);
+  const book = activeBook();
+  let chapterStateChanged = false;
+  if (elements.appShell.classList.contains("reader-open")) {
+    const previousIndex = Number.isInteger(book.currentChapterIndex) ? book.currentChapterIndex : 0;
+    if (chapterIndex > previousIndex) {
+      for (let index = previousIndex; index < chapterIndex; index++) {
+        if (book.readChapters[index] !== true) {
+          setChapterReadState(book, index, true);
+          chapterStateChanged = true;
+        }
+        if (book.manualUnreadChapters[index]) {
+          book.manualUnreadChapters[index] = false;
+          chapterStateChanged = true;
+        }
+      }
+    }
+    if (book.currentChapterIndex !== chapterIndex) {
+      book.currentChapterIndex = chapterIndex;
+      chapterStateChanged = true;
+    }
+    if (chapterProgress >= 0.95 && book.readChapters[chapterIndex] !== true && !book.manualUnreadChapters[chapterIndex]) {
+      setChapterReadState(book, chapterIndex, true);
+      chapterStateChanged = true;
+    }
+  }
   elements.chapterList.querySelectorAll(".chapter-link").forEach(link => {
     const active = link.dataset.chapterId === current.id;
     link.classList.toggle("active", active);
+    link.classList.toggle("is-read", book.readChapters?.[Number(link.dataset.chapterId.replace("chapter-", ""))] === true);
     link.setAttribute("aria-current", active ? "location" : "false");
   });
+  if (chapterStateChanged) {
+    elements.chapterList.querySelectorAll(".chapter-link").forEach(link => {
+      const index = Number(link.dataset.chapterId.replace("chapter-", ""));
+      const isRead = book.readChapters[index] === true;
+      const badge = link.querySelector(".chapter-read-badge");
+      badge.textContent = isRead ? "✓" : "";
+      badge.setAttribute("aria-label", isRead ? "Read" : "Unread");
+    });
+    renderLibraryPage();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveBooks, 500);
+  }
 }
 
 function closeChapterMenu() {
@@ -335,6 +596,7 @@ function closeChapterMenu() {
 
 function updateProgress() {
   scrollFrame = false;
+  if (!elements.appShell.classList.contains("reader-open")) return;
   const book = activeBook();
   const usesReaderPane = window.matchMedia("(min-width: 701px)").matches;
   const scrollContainer = usesReaderPane ? elements.mainContent : document.documentElement;
@@ -348,7 +610,7 @@ function updateProgress() {
   elements.progressLabel.textContent = `${percent}%`;
   elements.resumeLabel.textContent = percent > 0 ? "Continue reading" : "Start reading";
   elements.readingPosition.textContent = percent > 0 ? `You're ${percent}% of the way through` : "Ready when you are";
-  renderMobileLibrary();
+  renderLibraryPage();
   updateActiveChapter();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveBooks, 500);
@@ -400,6 +662,40 @@ function activateBook(bookId) {
   else window.scrollTo(0, 0);
   requestAnimationFrame(() => {
     const book = activeBook();
+    const usesReaderPane = window.matchMedia("(min-width: 701px)").matches;
+    const scrollable = usesReaderPane
+      ? elements.mainContent.scrollHeight - elements.mainContent.clientHeight
+      : document.documentElement.scrollHeight - window.innerHeight;
+    if (book.progress && scrollable > 0) {
+      if (usesReaderPane) elements.mainContent.scrollTop = scrollable * book.progress;
+      else window.scrollTo(0, scrollable * book.progress);
+    }
+  });
+}
+
+function openBook(bookId) {
+  const book = books.find(item => item.id === bookId);
+  if (!book) return;
+  returnLibraryTab = libraryTab;
+  closeChapterMenu();
+  closeChapterActionMenu();
+  selectedBookIds.clear();
+  updateLibrarySelection();
+  if (bookId !== activeBookId) {
+    activeBook().lastReadAt = Date.now();
+    activeBookId = bookId;
+  }
+  book.lastReadAt = Date.now();
+  render();
+  elements.appShell.classList.add("reader-open");
+  elements.mobileLibraryToggle.setAttribute("aria-label", "Back to your library");
+  elements.mobileLibraryToggle.title = "Back to your library";
+  document.title = `${book.title} — Folio`;
+  saveBooks();
+  elements.mainContent.scrollTop = 0;
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => {
+    updateActiveChapter();
     const usesReaderPane = window.matchMedia("(min-width: 701px)").matches;
     const scrollable = usesReaderPane
       ? elements.mainContent.scrollHeight - elements.mainContent.clientHeight
@@ -516,15 +812,16 @@ async function importFile(file) {
       chapters,
       progress: 0,
       addedAt: Date.now(),
-      lastReadAt: Date.now()
+      lastReadAt: 0
     };
     books.push(book);
     activeBookId = book.id;
-    saveBooks();
+    libraryTab = "library";
+    returnLibraryTab = "library";
     render();
-    if (window.matchMedia("(min-width: 701px)").matches) elements.mainContent.scrollTop = 0;
-    else window.scrollTo(0, 0);
-    showToast(`“${title}” is ready to read.`);
+    showLibrary();
+    saveBooks();
+    showToast(`“${title}” was added to your library.`);
   } catch (error) {
     console.error("Could not import document.", error);
     showToast(error.message || "Couldn't read this file. Please try another document.");
@@ -535,6 +832,91 @@ function chooseFile() {
   elements.input.click();
 }
 
+async function saveCoverImage(file) {
+  if (!file.type.startsWith("image/")) throw new Error("Choose an image file for the book cover.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Cover images must be 10 MB or smaller.");
+  if (selectedBookIds.size === 0) throw new Error("Select a book before uploading a cover.");
+  const book = books.find(item => item.id === [...selectedBookIds][0]);
+  if (!book) throw new Error("The selected book is no longer in your library.");
+  const image = await createImageBitmap(file);
+  try {
+    const maxWidth = 900;
+    const maxHeight = 1400;
+    const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Your device couldn't prepare this cover image.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    book.coverImage = canvas.toDataURL("image/jpeg", 0.84);
+  } finally {
+    image.close();
+  }
+  saveBooks();
+  renderLibraryPage();
+  selectedBookIds.clear();
+  updateLibrarySelection();
+  showToast(`Cover updated for “${book.title}”.`);
+}
+
+function updateSelectedBooksReadState(isRead) {
+  let updated = 0;
+  for (const bookId of selectedBookIds) {
+    const book = books.find(item => item.id === bookId);
+    if (!book) continue;
+    book.readChapters = book.chapters.map(() => isRead);
+    book.manualUnreadChapters = book.chapters.map(() => !isRead);
+    updated++;
+  }
+  saveBooks();
+  selectedBookIds.clear();
+  renderLibraryPage();
+  updateLibrarySelection();
+  showToast(`${updated} ${updated === 1 ? "book" : "books"} marked all ${isRead ? "read" : "unread"}.`);
+}
+
+function markChapterReadState(chapterIndex, isRead) {
+  const book = activeBook();
+  if (!book.chapters[chapterIndex]) return;
+  setChapterReadState(book, chapterIndex, isRead, true);
+  const link = elements.chapterList.querySelector(`[data-chapter-id="chapter-${chapterIndex}"]`);
+  if (link) {
+    link.classList.toggle("is-read", isRead);
+    const badge = link.querySelector(".chapter-read-badge");
+    badge.textContent = isRead ? "✓" : "";
+    badge.setAttribute("aria-label", isRead ? "Read" : "Unread");
+  }
+  closeChapterActionMenu();
+  closeChapterMenu();
+  renderLibraryPage();
+  saveBooks();
+  showToast(`${book.chapters[chapterIndex].title} marked as ${isRead ? "read" : "unread"}.`);
+}
+
+function deleteSelectedBooks() {
+  const removableBooks = [...selectedBookIds].filter(bookId => books.some(book => book.id === bookId));
+  if (!removableBooks.length) {
+    showToast("Select a book in your library to delete it.");
+    return;
+  }
+  if (!window.confirm(`Delete ${removableBooks.length} selected ${removableBooks.length === 1 ? "book" : "books"}? This can't be undone.`)) return;
+  books = books.filter(book => !removableBooks.includes(book.id));
+  if (removableBooks.includes(activeBookId)) activeBookId = books[0]?.id || sampleBook.id;
+  selectedBookIds.clear();
+  saveBooks();
+  render();
+  renderLibraryPage();
+  updateLibrarySelection();
+  showToast(`${removableBooks.length} ${removableBooks.length === 1 ? "book" : "books"} deleted.`);
+}
+
+elements.libraryPageImport.addEventListener("click", chooseFile);
+elements.libraryPageTheme.addEventListener("click", cycleTheme);
+elements.readerThemeButton.addEventListener("click", () => {
+  closeReaderFontMenu();
+  cycleTheme();
+});
 elements.importButton.addEventListener("click", chooseFile);
 elements.sidebarImport.addEventListener("click", chooseFile);
 elements.input.addEventListener("change", event => {
@@ -547,15 +929,7 @@ elements.library.addEventListener("click", event => {
   if (button) activateBook(button.dataset.bookId);
 });
 elements.mobileLibraryToggle.addEventListener("click", () => {
-  const isExpanded = elements.mobileLibraryToggle.getAttribute("aria-expanded") === "true";
-  if (isExpanded) closeLibrary();
-  else openLibrary();
-});
-elements.mobileLibraryClose.addEventListener("click", () => closeLibrary());
-elements.mobileLibraryBackdrop.addEventListener("click", () => closeLibrary());
-elements.mobileLibraryImport.addEventListener("click", () => {
-  closeLibrary({ restoreFocus: false });
-  chooseFile();
+  showLibrary();
 });
 elements.librarySort.addEventListener("change", () => {
   librarySort = elements.librarySort.value;
@@ -565,14 +939,164 @@ elements.librarySort.addEventListener("change", () => {
     console.error("Could not save the library sort preference.", error);
     showToast("Couldn't save your sort preference.");
   }
-  renderMobileLibrary();
+  renderLibraryPage();
 });
-elements.mobileLibraryList.addEventListener("click", event => {
-  const button = event.target.closest("[data-mobile-book-id]");
+elements.libraryPageList.addEventListener("click", event => {
+  const removeHistory = event.target.closest("[data-history-remove]");
+  if (removeHistory) {
+    const book = books.find(item => item.id === removeHistory.dataset.historyRemove);
+    if (book) {
+      book.lastReadAt = 0;
+      saveBooks();
+      renderLibraryPage();
+    }
+    return;
+  }
+  const button = event.target.closest("[data-library-book-id]");
+  if (suppressLibraryClick) {
+    const shouldSuppress = button?.dataset.libraryBookId === suppressedLibraryBookId;
+    suppressLibraryClick = false;
+    suppressedLibraryBookId = "";
+    clearTimeout(suppressLibraryClickTimer);
+    if (shouldSuppress) {
+      event.preventDefault();
+      return;
+    }
+  }
   if (!button) return;
-  const bookId = button.dataset.mobileBookId;
-  if (bookId !== activeBookId) activateBook(bookId);
-  closeLibrary({ restoreFocus: false });
+  if (selectedBookIds.size) {
+    const bookId = button.dataset.libraryBookId;
+    if (selectedBookIds.has(bookId)) selectedBookIds.delete(bookId);
+    else selectedBookIds.add(bookId);
+    renderLibraryPage();
+    updateLibrarySelection();
+    return;
+  }
+  if (button.dataset.libraryBookId) openBook(button.dataset.libraryBookId);
+});
+elements.libraryPageList.addEventListener("pointerdown", event => {
+  if (libraryTab !== "library") return;
+  const button = event.target.closest("[data-library-book-id]");
+  if (!button || event.button > 0) return;
+  clearTimeout(longPressTimer);
+  longPressTimer = setTimeout(() => {
+    suppressNextLibraryClick(button.dataset.libraryBookId);
+    selectBook(button.dataset.libraryBookId);
+  }, 520);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(type =>
+  elements.libraryPageList.addEventListener(type, () => clearTimeout(longPressTimer))
+);
+elements.libraryPageList.addEventListener("contextmenu", event => {
+  if (libraryTab !== "library") return;
+  const button = event.target.closest("[data-library-book-id]");
+  if (!button) return;
+  event.preventDefault();
+  suppressNextLibraryClick(button.dataset.libraryBookId);
+  selectBook(button.dataset.libraryBookId);
+});
+elements.librarySelectionClose.addEventListener("click", () => {
+  selectedBookIds.clear();
+  renderLibraryPage();
+  updateLibrarySelection();
+});
+elements.librarySelectionBar.addEventListener("click", event => {
+  const action = event.target.closest("[data-selection-action]")?.dataset.selectionAction;
+  if (action === "read") updateSelectedBooksReadState(true);
+  if (action === "unread") updateSelectedBooksReadState(false);
+  if (action === "cover") {
+    if (selectedBookIds.size !== 1) {
+      showToast("Select one book at a time to upload a cover.");
+      return;
+    }
+    elements.coverInput.click();
+  }
+  if (action === "delete") deleteSelectedBooks();
+});
+elements.coverInput.addEventListener("change", async event => {
+  const [file] = event.target.files;
+  if (!file) return;
+  try {
+    await saveCoverImage(file);
+  } catch (error) {
+    console.error("Could not save the selected cover image.", error);
+    showToast(error.message || "Couldn't use that cover image.");
+  } finally {
+    event.target.value = "";
+  }
+});
+elements.libraryTabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    libraryTab = tab.dataset.libraryTab;
+    renderLibraryPage();
+    window.scrollTo(0, 0);
+  });
+});
+elements.librarySearchToggle.addEventListener("click", () => {
+  librarySearchOpen = !librarySearchOpen;
+  elements.librarySearchField.hidden = !librarySearchOpen;
+  elements.librarySearchToggle.setAttribute("aria-expanded", String(librarySearchOpen));
+  if (librarySearchOpen) elements.librarySearchInput.focus();
+  else {
+    librarySearchQuery = "";
+    elements.librarySearchInput.value = "";
+    renderLibraryPage();
+  }
+});
+elements.librarySearchInput.addEventListener("input", () => {
+  librarySearchQuery = elements.librarySearchInput.value;
+  renderLibraryPage();
+});
+elements.librarySortToggle.addEventListener("click", () => {
+  const sortOptions = ["last-read", "date-added", "alphabetical"];
+  librarySort = sortOptions[(sortOptions.indexOf(librarySort) + 1) % sortOptions.length];
+  const labels = { "last-read": "last read", "date-added": "date added", alphabetical: "title" };
+  elements.librarySortToggle.setAttribute("aria-label", `Sort library by ${labels[librarySort]}`);
+  try {
+    localStorage.setItem(LIBRARY_SORT_KEY, librarySort);
+  } catch (error) {
+    console.error("Could not save the library sort preference.", error);
+    showToast("Couldn't save your sort preference.");
+  }
+  renderLibraryPage();
+  showToast(`Sorted by ${labels[librarySort]}`);
+});
+elements.libraryMoreToggle.addEventListener("click", () => {
+  const isExpanded = elements.libraryMoreToggle.getAttribute("aria-expanded") === "true";
+  elements.libraryMoreMenu.hidden = isExpanded;
+  elements.libraryMoreToggle.setAttribute("aria-expanded", String(!isExpanded));
+});
+elements.libraryMoreMenu.addEventListener("click", event => {
+  const action = event.target.closest("[data-library-action]")?.dataset.libraryAction;
+  closeLibraryMore();
+  if (action === "import") chooseFile();
+  if (action === "theme") cycleTheme();
+});
+elements.readerSaveButton.addEventListener("click", () => {
+  saveBooks();
+  showToast("Reading progress saved on this device.");
+});
+elements.readerFontToggle.addEventListener("click", () => {
+  const isExpanded = elements.readerFontToggle.getAttribute("aria-expanded") === "true";
+  elements.readerFontToggle.setAttribute("aria-expanded", String(!isExpanded));
+  elements.readerFontPopover.hidden = isExpanded;
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest("#library-page-list")) {
+    suppressLibraryClick = false;
+    suppressedLibraryBookId = "";
+    clearTimeout(suppressLibraryClickTimer);
+  }
+  if (!event.target.closest(".library-page-actions")) closeLibraryMore();
+  if (!event.target.closest(".reader-tools")) {
+    closeReaderFontMenu();
+  }
+  if (!event.target.closest("#chapter-action-menu, #chapter-list")) closeChapterActionMenu();
+  if (!event.target.closest("#chapter-list")) {
+    suppressChapterClick = false;
+    suppressedChapterId = "";
+    clearTimeout(suppressChapterClickTimer);
+  }
 });
 elements.sidebarToggle.addEventListener("click", () => {
   const isCollapsed = elements.workspace.classList.contains("sidebar-collapsed");
@@ -580,13 +1104,48 @@ elements.sidebarToggle.addEventListener("click", () => {
 });
 elements.chapterList.addEventListener("click", event => {
   const button = event.target.closest("[data-chapter-id]");
+  if (suppressChapterClick && button?.dataset.chapterId === suppressedChapterId) {
+    suppressChapterClick = false;
+    suppressedChapterId = "";
+    clearTimeout(suppressChapterClickTimer);
+    event.preventDefault();
+    return;
+  }
+  suppressChapterClick = false;
+  suppressedChapterId = "";
+  clearTimeout(suppressChapterClickTimer);
   if (button) {
     const section = document.getElementById(button.dataset.chapterId);
     if (section) scrollToChapter(section);
     closeChapterMenu();
   }
 });
+elements.chapterList.addEventListener("pointerdown", event => {
+  const button = event.target.closest("[data-chapter-id]");
+  if (!button || event.button > 0) return;
+  clearTimeout(longPressTimer);
+  longPressTimer = setTimeout(() => {
+    suppressNextChapterClick(button.dataset.chapterId);
+    openChapterActionMenu(button);
+  }, 520);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(type =>
+  elements.chapterList.addEventListener(type, () => clearTimeout(longPressTimer))
+);
+elements.chapterList.addEventListener("contextmenu", event => {
+  const button = event.target.closest("[data-chapter-id]");
+  if (!button) return;
+  event.preventDefault();
+  suppressNextChapterClick(button.dataset.chapterId);
+  openChapterActionMenu(button);
+});
+elements.chapterActionMenu.addEventListener("click", event => {
+  const action = event.target.closest("[data-chapter-action]")?.dataset.chapterAction;
+  if (action === "read") markChapterReadState(chapterActionIndex, true);
+  if (action === "unread") markChapterReadState(chapterActionIndex, false);
+});
 elements.chapterMenuToggle.addEventListener("click", () => {
+  closeReaderFontMenu();
   const isExpanded = elements.chapterMenuToggle.getAttribute("aria-expanded") === "true";
   elements.chapterMenuToggle.setAttribute("aria-expanded", String(!isExpanded));
   elements.sidebar.classList.toggle("chapters-open", !isExpanded);
@@ -606,8 +1165,13 @@ window.addEventListener("keydown", event => {
     closeChapterMenu();
     elements.chapterMenuToggle.focus();
   }
-  if (event.key === "Escape" && elements.mobileLibraryToggle.getAttribute("aria-expanded") === "true") {
-    closeLibrary();
+  if (event.key === "Escape") {
+    closeChapterActionMenu();
+    if (selectedBookIds.size) {
+      selectedBookIds.clear();
+      renderLibraryPage();
+      updateLibrarySelection();
+    }
   }
 });
 elements.resumeButton.addEventListener("click", goToProgress);
@@ -630,10 +1194,6 @@ window.addEventListener("resize", () => {
 elements.themeButton.addEventListener("click", () => {
   cycleTheme();
 });
-elements.mobileLibraryTheme.addEventListener("click", () => {
-  cycleTheme();
-});
-
 function cycleTheme() {
   const themes = ["", "theme-sepia", "theme-dark"];
   const current = document.body.classList.contains("theme-sepia") ? 1
@@ -645,7 +1205,7 @@ function cycleTheme() {
     document.body.classList.add(next);
     document.documentElement.classList.add(next);
   }
-  localStorage.setItem(THEME_KEY, next || "light");
+  localStorage.setItem(THEME_KEY, next || "theme-light");
   showToast(`${next === "theme-sepia" ? "Sepia" : next === "theme-dark" ? "Night" : "Light"} reading theme`);
 }
 elements.increaseFont.addEventListener("click", () => {
@@ -658,6 +1218,8 @@ elements.decreaseFont.addEventListener("click", () => {
   localStorage.setItem(FONT_KEY, String(fontSize));
   document.documentElement.style.setProperty("--reader-font-size", `${fontSize}px`);
 });
+elements.increaseFontDesktop.addEventListener("click", () => elements.increaseFont.click());
+elements.decreaseFontDesktop.addEventListener("click", () => elements.decreaseFont.click());
 
 let dragCounter = 0;
 window.addEventListener("dragenter", event => {
@@ -683,18 +1245,11 @@ const savedTheme = localStorage.getItem(THEME_KEY);
 if (savedTheme === "theme-sepia" || savedTheme === "theme-dark") {
   document.body.classList.add(savedTheme);
   document.documentElement.classList.add(savedTheme);
+} else if (!savedTheme || savedTheme === "light") {
+  document.body.classList.add("theme-dark");
+  document.documentElement.classList.add("theme-dark");
 }
 setSidebarCollapsed(loadSidebarCollapsed());
 window.addEventListener("beforeunload", saveBooks);
 render();
-if (activeBook().progress > 0) {
-  requestAnimationFrame(() => {
-    const usesReaderPane = window.matchMedia("(min-width: 701px)").matches;
-    const scrollable = usesReaderPane
-      ? elements.mainContent.scrollHeight - elements.mainContent.clientHeight
-      : document.documentElement.scrollHeight - window.innerHeight;
-    if (usesReaderPane) elements.mainContent.scrollTop = scrollable * activeBook().progress;
-    else window.scrollTo(0, scrollable * activeBook().progress);
-    updateActiveChapter();
-  });
-}
+showLibrary();
