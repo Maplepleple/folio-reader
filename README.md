@@ -38,6 +38,8 @@ Folio uses Capacitor to package the existing reader as native Android and iOS ap
 
 The app keeps imported books and reading progress in the app's local storage on that device. PDF and Word imports use online reader libraries, so those imports require an internet connection. Android builds can be created on Windows; iOS builds require macOS and Xcode.
 
+The Android reader disables pinch zoom to keep the reader layout stable; use the in-app text-size buttons to adjust reading text.
+
 ## Features
 
 - Import PDF, DOCX, TXT, and Markdown files, or drop a file into the page.
