@@ -495,9 +495,29 @@ function render() {
 
   elements.content.innerHTML = book.chapters.map((chapter, index) => `
     <section class="chapter-section" id="chapter-${index}" data-chapter-index="${index}" data-word-count="${chapter.content.join(" ").trim().split(/\s+/).filter(Boolean).length}">
+      <div class="chapter-boundary chapter-boundary-start" aria-label="Current: Chapter ${index + 1} of ${book.chapters.length}">
+        <span class="chapter-boundary-label">Current:</span>
+        <strong>Chapter ${index + 1}</strong>
+        <span class="chapter-boundary-detail">of ${book.chapters.length}</span>
+      </div>
       <span class="chapter-kicker">${index === 0 && book.chapters.length === 1 ? "YOUR BOOK" : `CHAPTER ${String(index + 1).padStart(2, "0")}`}</span>
       <h2>${safeText(chapter.title)}</h2>
       ${chapter.content.map(paragraph => `<p>${safeText(paragraph)}</p>`).join("")}
+      <div class="chapter-boundary chapter-boundary-end">
+        <div class="chapter-boundary-entry">
+          <span class="chapter-boundary-label">Finished:</span>
+          <strong>Chapter ${index + 1}</strong>
+        </div>
+        ${index + 1 < book.chapters.length ? `
+          <div class="chapter-boundary-entry">
+            <span class="chapter-boundary-label">Next:</span>
+            <strong>Chapter ${index + 2}</strong>
+            <span class="chapter-boundary-detail">${safeText(book.chapters[index + 1].title)}</span>
+          </div>` : `
+          <div class="chapter-boundary-entry chapter-boundary-book-end">
+            <span class="chapter-boundary-detail">You've reached the end of this book.</span>
+          </div>`}
+      </div>
     </section>`).join("");
 
   const percent = Math.round((Number(book.progress) || 0) * 100);
@@ -807,7 +827,7 @@ function updateActiveChapter() {
   const wordCount = Number(current.dataset.wordCount) || 0;
   const minutesLeft = Math.ceil(wordCount * (1 - chapterProgress) / 200);
   const currentTitle = book.chapters[chapterIndex]?.title || current.querySelector("h2").textContent;
-  elements.chapterReadingTitle.textContent = `Current chapter reading · ${currentTitle}`;
+  elements.chapterReadingTitle.textContent = `Chapter ${chapterIndex + 1} of ${book.chapters.length} · ${currentTitle}`;
   elements.chapterReadingTime.textContent = chapterProgress >= 1
     ? "Chapter complete"
     : `${Math.max(minutesLeft, 1)} min left`;

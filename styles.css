@@ -175,6 +175,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid #6e9a86; outline-offs
 .chapter-section h2 { margin: 0 0 21px; color: #344039; font-family: var(--serif); font-size: 22px; font-weight: 500; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .chapter-section p { margin: 0 0 19px; overflow-wrap: anywhere; }
 .chapter-section p:first-of-type::first-letter { float: left; margin: 6px 6px 0 0; color: #71917d; font-size: 42px; line-height: .8; }
+.chapter-boundary { display: grid; gap: 8px; margin: 0 0 20px; padding: 13px 15px; border: 1px solid #e1e7df; border-radius: 12px; color: #536d5b; background: #f5f7f3; font-family: "DM Sans",sans-serif; line-height: 1.4; }
+.chapter-boundary-start { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 8px; }
+.chapter-boundary-end { margin: 30px 0 12px; }
+.chapter-boundary-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; }
+.chapter-boundary-label { color: #7e887f; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.chapter-boundary strong { color: #40594a; font-size: 13px; font-weight: 600; }
+.chapter-boundary-detail { color: #7e887f; font-size: 12px; overflow-wrap: anywhere; }
 .reader-footer { max-width: 800px; display: flex; justify-content: center; align-items: center; gap: 7px; margin: 0 auto; padding: 20px 0 30px; border-top: 1px solid #efeee9; color: #adb0a8; font-size: 9px; }
 .footer-heart { color: #9aaf9e; font-size: 14px; }
 .chapter-reading-bar { display: none; }
@@ -279,6 +286,9 @@ body.theme-sepia .sidebar { background: #f2ecdf; }
 body.theme-sepia .main-content { background: var(--paper); }
 body.theme-sepia .book-content { color: #514638; }
 body.theme-sepia .reader-toolbar, body.theme-sepia .reading-divider > span, body.theme-sepia .chapter-section + .chapter-section, body.theme-sepia .reader-footer { border-color: #e8dfd1; }
+body.theme-sepia .chapter-boundary { border-color: #e4dbcb; color: #625541; background: #f0e9dc; }
+body.theme-sepia .chapter-boundary strong { color: #514638; }
+body.theme-sepia .chapter-boundary-label, body.theme-sepia .chapter-boundary-detail { color: #81745e; }
 body.theme-dark { --paper: #202824; --canvas: #1b221e; --ink: #e5e8df; --muted: #9da69b; --line: #303a33; --soft-green: #2b3c32; }
 body.theme-dark .topbar, body.theme-dark .sidebar { background: #1e2621; }
 body.theme-dark .main-content { background: var(--paper); }
@@ -286,6 +296,9 @@ body.theme-dark .brand, body.theme-dark .sidebar-heading h2, body.theme-dark .bo
 body.theme-dark .library-item-title, body.theme-dark .book-content { color: #c9cfc5; }
 body.theme-dark .chapter-link.active { color: #b7cfbd; }
 body.theme-dark .reader-toolbar, body.theme-dark .reading-divider > span, body.theme-dark .chapter-section + .chapter-section, body.theme-dark .reader-footer { border-color: #303a33; }
+body.theme-dark .chapter-boundary { border-color: #39483d; color: #d1dbd0; background: #27322b; }
+body.theme-dark .chapter-boundary strong { color: #e5e8df; }
+body.theme-dark .chapter-boundary-label, body.theme-dark .chapter-boundary-detail { color: #a3aca2; }
 body.theme-dark .library-item.active, body.theme-dark .chapter-link.active { background: #2b3c32; border-color: #34453a; }
 body.theme-dark .library-item:hover, body.theme-dark .chapter-link:hover { background: #29332d; }
 body.theme-dark .current-chapter-card, body.theme-dark .chapter-menu-toggle { border-color: #39483d; background: #27322b; }

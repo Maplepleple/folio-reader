@@ -44,6 +44,7 @@ The Android reader disables pinch zoom to keep the reader layout stable; use the
 
 - Import PDF, DOCX, TXT, and Markdown files, or drop a file into the page.
 - Detect common chapter headings (Chapter, Part, Prologue, Epilogue, and related headings); documents without headings remain a single readable section.
+- Show the current chapter number at each chapter opening and mark the finished and next chapters at each chapter end.
 - Navigate chapters from the sidebar and continue from saved reading progress. The desktop sidebar and reading pane scroll independently; on mobile, the chapter drawer scrolls independently while open. The mobile reader toolbar stays pinned at the top and can be hidden or shown by tapping the reading area.
 - Open the app to a dark, cover-grid library with search and sorting. Switch between Library and History from the bottom navigation, or import books and change the reading theme from the options menu.
 - Add or import a book directly from the floating Add button at the bottom of the Library.
