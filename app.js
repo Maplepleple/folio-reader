@@ -164,6 +164,7 @@ let suppressChapterClick = false;
 let suppressedChapterId = "";
 let suppressChapterClickTimer;
 let chapterActionIndex = -1;
+let activeChapterLink = null;
 
 function loadBooks() {
   try {
@@ -489,6 +490,7 @@ function render() {
       <span class="chapter-current-badge">READING</span>
       <span class="chapter-read-badge" aria-label="${book.readChapters[index] ? "Read" : "Unread"}">${book.readChapters[index] ? "✓" : ""}</span>
     </button>`).join("");
+  activeChapterLink = null;
   renderBookOverview(book);
 
   elements.content.innerHTML = book.chapters.map((chapter, index) => `
@@ -769,28 +771,29 @@ function renderHistory(historyBooks) {
 }
 
 function updateActiveChapter() {
-  const sections = [...elements.content.querySelectorAll(".chapter-section")];
+  const sections = elements.content.children;
   if (!sections.length) return;
-  const target = window.matchMedia("(min-width: 701px)").matches
+  const usesReaderPane = window.matchMedia("(min-width: 701px)").matches;
+  const target = usesReaderPane
     ? elements.mainContent.getBoundingClientRect().top + elements.mainContent.clientHeight * 0.37
     : window.innerHeight * 0.37;
-  let current = sections[0];
-  for (const section of sections) {
-    if (section.getBoundingClientRect().top <= target) current = section;
-    else break;
+  let low = 0;
+  let high = sections.length - 1;
+  let currentIndex = 0;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    if (sections[middle].getBoundingClientRect().top <= target) {
+      currentIndex = middle;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
   }
-  if (current === sections[0] && sections[0].getBoundingClientRect().top > target) {
-    current = sections.reduce((nearest, section) =>
-      Math.abs(section.getBoundingClientRect().top - target) < Math.abs(nearest.getBoundingClientRect().top - target)
-        ? section
-        : nearest
-    );
-  }
-  const currentTitle = activeBook().chapters[Number(current.dataset.chapterIndex)]?.title || current.querySelector("h2").textContent;
+  const current = sections[currentIndex];
+  const book = activeBook();
   const chapterIndex = Number(current.dataset.chapterIndex);
   const currentRect = current.getBoundingClientRect();
   const nextSection = sections[chapterIndex + 1];
-  const usesReaderPane = window.matchMedia("(min-width: 701px)").matches;
   const scrollOrigin = usesReaderPane ? elements.mainContent.getBoundingClientRect().top : 0;
   const scrollPosition = usesReaderPane ? elements.mainContent.scrollTop : window.scrollY;
   const chapterStart = currentRect.top - scrollOrigin + scrollPosition;
@@ -803,8 +806,8 @@ function updateActiveChapter() {
   const chapterPercent = Math.round(chapterProgress * 100);
   const wordCount = Number(current.dataset.wordCount) || 0;
   const minutesLeft = Math.ceil(wordCount * (1 - chapterProgress) / 200);
-  const chapterTitle = activeBook().chapters[chapterIndex]?.title || current.querySelector("h2").textContent;
-  elements.chapterReadingTitle.textContent = `Current chapter reading · ${chapterTitle}`;
+  const currentTitle = book.chapters[chapterIndex]?.title || current.querySelector("h2").textContent;
+  elements.chapterReadingTitle.textContent = `Current chapter reading · ${currentTitle}`;
   elements.chapterReadingTime.textContent = chapterProgress >= 1
     ? "Chapter complete"
     : `${Math.max(minutesLeft, 1)} min left`;
@@ -814,7 +817,6 @@ function updateActiveChapter() {
   elements.currentChapterTitle.textContent = currentTitle;
   elements.mobileCurrentChapterTitle.textContent = currentTitle;
   elements.chapterMenuToggle.setAttribute("aria-label", `Toggle chapter menu. Currently reading: ${currentTitle}`);
-  const book = activeBook();
   let chapterStateChanged = false;
   if (elements.appShell.classList.contains("reader-open")) {
     const previousIndex = Number.isInteger(book.currentChapterIndex) ? book.currentChapterIndex : 0;
@@ -839,21 +841,23 @@ function updateActiveChapter() {
       chapterStateChanged = true;
     }
   }
-  elements.chapterList.querySelectorAll(".chapter-link").forEach(link => {
-    const active = link.dataset.chapterId === current.id;
-    link.classList.toggle("active", active);
-    link.classList.toggle("is-read", book.readChapters?.[Number(link.dataset.chapterId.replace("chapter-", ""))] === true);
-    link.setAttribute("aria-current", active ? "location" : "false");
-  });
+  const currentLink = elements.chapterList.querySelector(`[data-chapter-id="${current.id}"]`);
+  if (activeChapterLink !== currentLink) {
+    activeChapterLink?.classList.remove("active");
+    activeChapterLink?.setAttribute("aria-current", "false");
+    currentLink?.classList.add("active");
+    currentLink?.setAttribute("aria-current", "location");
+    activeChapterLink = currentLink;
+  }
   if (chapterStateChanged) {
     elements.chapterList.querySelectorAll(".chapter-link").forEach(link => {
       const index = Number(link.dataset.chapterId.replace("chapter-", ""));
+      link.classList.toggle("is-read", book.readChapters[index] === true);
       const isRead = book.readChapters[index] === true;
       const badge = link.querySelector(".chapter-read-badge");
       badge.textContent = isRead ? "✓" : "";
       badge.setAttribute("aria-label", isRead ? "Read" : "Unread");
     });
-    renderLibraryPage();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveBooks, 500);
   }
@@ -882,7 +886,6 @@ function updateProgress() {
   elements.progressLabel.textContent = `${percent}%`;
   elements.resumeLabel.textContent = percent > 0 ? "Continue reading" : "Start reading";
   elements.readingPosition.textContent = percent > 0 ? `You're ${percent}% of the way through` : "Ready when you are";
-  renderLibraryPage();
   updateActiveChapter();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveBooks, 500);
